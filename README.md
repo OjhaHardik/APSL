@@ -45,7 +45,16 @@ always show "Sorry, we couldn't send your enquiry". Use one of these instead:
 
 Submissions are written to `data/enquiries.csv`.
 
+## Google Ads tracking
+
+`index.html` loads Google Tag Manager `GTM-TJS2VL5G`, which contains the Google Ads
+tag `AW-18553695216`. The "Submit lead form" conversion is sent from `js/main.js`
+only after `submit.php` confirms the enquiry was saved, so failed or invalid
+submissions are not counted. Check it on the live site with Google Tag Assistant
+(tagassistant.google.com).
+
 ## Still to do before going live
 
 - `privacy.html` is linked from the form and footer but does not exist yet.
-  Add it, or change both links to the school's existing privacy page.
+  Add it, or change both links to the school's existing privacy page. It should
+  mention Google Ads tracking and cookies.

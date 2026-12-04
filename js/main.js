@@ -227,6 +227,8 @@
       .then(function () {
         setSending(false);
         showThanks(v);
+        // Count the lead in Google Ads (defined in index.html). Only saved enquiries reach this line.
+        if (typeof window.gtag_report_conversion === 'function') window.gtag_report_conversion();
       })
       .catch(function (e) {
         if (window.console) console.error('[Allenhouse enquiry] submit failed:', e);
