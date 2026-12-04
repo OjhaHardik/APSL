@@ -6,50 +6,60 @@ Plain HTML, CSS and JavaScript. No build step, no framework.
 index.html            the page
 css/styles.css        all styles (mobile-first, responsive)
 js/main.js            mobile menu + enquiry form validation/submit
-submit.php            saves each enquiry as a row in data/enquiries.csv
-data/enquiries.csv    the enquiry records (open in Excel / Google Sheets)
-data/.htaccess        blocks public download of the CSV
-.htaccess             index.html as default page, no folder listings
+api/submit.js         Vercel function: emails each enquiry to the admissions Gmail
+google-apps-script/   Code.gs: copies the enquiry emails into the Google Sheet
 assets/img/           logo and hero photo
-dev-server.js         local testing only (Node); do not upload
-_design-reference/    the original design-tool export; do not upload
+package.json          the email library (nodemailer) Vercel installs for api/submit.js
+.vercelignore         files kept off the Vercel deployment
+submit.php, data/     old PHP handler that saved to data/enquiries.csv (PHP hosting only)
+.htaccess             Apache settings for PHP hosting; Vercel ignores it
+dev-server.js         local testing only (Node); never deployed
 ```
 
-## Hosting
+## How an enquiry flows
 
-1. Upload everything except `dev-server.js` and `_design-reference/` to a host with
-   PHP 7.2 or newer (any cPanel / Hostinger / Apache / LiteSpeed shared hosting works).
-2. Make sure `data/` is writable by the web server (permissions 755, or 775 if saving fails).
-3. Download the records any time from the hosting file manager: `data/enquiries.csv`.
-   The CSV cannot be opened from the browser; that is intentional.
+1. The form posts to `/api/submit` (`api/submit.js` on Vercel).
+2. The function checks the details and emails them from the admissions Gmail
+   account to itself, subject `[APSL Enquiry] Name - Class (Ref)`. Reply-To is the
+   parent's email, so replying writes to the parent.
+3. Every 5 minutes `google-apps-script/Code.gs`, running in that Gmail account,
+   adds each new enquiry email as a row in the **Enquiries** tab of the Google
+   Sheet and labels the email `APSL-saved`.
 
-On Nginx hosting, `.htaccess` is ignored. Add this to the server block instead:
+## Setup
+
+**Gmail App Password** (admissions Gmail account): turn on 2-Step Verification at
+myaccount.google.com/security, then create an App Password at
+myaccount.google.com/apppasswords. Never put it in the code.
+
+**Vercel** > Project > Settings > Environment Variables (Production and Preview):
 
 ```
-location ^~ /data/ { deny all; }
+GMAIL_USER          the admissions Gmail address
+GMAIL_APP_PASSWORD  the 16-character App Password
 ```
 
-On static-only hosting (GitHub Pages, Netlify without functions) PHP does not run,
-so the form shows its error message. Point `FORM_ENDPOINT` at the top of
-`js/main.js` to a working endpoint in that case.
+Redeploy after changing them; a running deployment keeps the old values.
+
+**Google Sheet**, signed in as the admissions Gmail account: create a Sheet, open
+Extensions > Apps Script, replace `Code.gs` with `google-apps-script/Code.gs`, save,
+pick `setup` in the function list and click Run, then allow access.
 
 ## Local testing
 
-The form needs PHP, so VS Code Live Server and opening the file directly will
-always show "Sorry, we couldn't send your enquiry". Use one of these instead:
+```
+npm install
+node dev-server.js          # http://localhost:5502
+```
 
-- **XAMPP:** `C:\xampp\htdocs\APSL` is linked to this folder. Start Apache and open
-  http://localhost/APSL/
-- **Node:** run `node dev-server.js` and open http://localhost:5502
-  (stop Live Server first, it uses the same port).
-
-Submissions are written to `data/enquiries.csv`.
+Without `GMAIL_USER` and `GMAIL_APP_PASSWORD` set in the terminal the form shows
+its error message. With them set, it sends a real enquiry email.
 
 ## Google Ads tracking
 
 `index.html` loads Google Tag Manager `GTM-TJS2VL5G`, which contains the Google Ads
 tag `AW-18553695216`. The "Submit lead form" conversion is sent from `js/main.js`
-only after `submit.php` confirms the enquiry was saved, so failed or invalid
+only after `/api/submit` confirms the enquiry email was sent, so failed or invalid
 submissions are not counted. Check it on the live site with Google Tag Assistant
 (tagassistant.google.com).
 
