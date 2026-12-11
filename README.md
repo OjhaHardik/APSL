@@ -63,8 +63,8 @@ only after `/api/submit` confirms the enquiry email was sent, so failed or inval
 submissions are not counted. Check it on the live site with Google Tag Assistant
 (tagassistant.google.com).
 
-## Still to do before going live
+## Privacy page and old links
 
-- `privacy.html` is linked from the form and footer but does not exist yet.
-  Add it, or change both links to the school's existing privacy page. It should
-  mention Google Ads tracking and cookies.
+`privacy.html` is the privacy policy linked from the form and footer (Google Ads
+requires one on any page that collects phone numbers). `vercel.json` sends the old
+ad link `/allenhouse/lucknow` (and anything under `/allenhouse/`) to the home page.
